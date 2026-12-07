@@ -130,17 +130,26 @@ class SequencerPair
 public:
     void advance (float dt, float bpm,
                   bool ext1, float gate1, bool ext2, float gate2,
-                  bool flipRise1, bool flipRise2, bool link16)
+                  bool flipRise1, bool flipRise2, bool link16,
+                  bool& stepped1, bool& stepped2)
     {
+        stepped1 = false;
+        stepped2 = false;
+
         if (link16)
         {
-            if (a.advance (dt, bpm, 8, ext1, gate1, flipRise1))
+            stepped1 = a.advance (dt, bpm, 8, ext1, gate1, flipRise1);
+
+            if (stepped1)
+            {
                 b.stepOnce();
+                stepped2 = true;
+            }
         }
         else
         {
-            a.advance (dt, bpm, aLen, ext1, gate1, flipRise1);
-            b.advance (dt, bpm, bLen, ext2, gate2, flipRise2);
+            stepped1 = a.advance (dt, bpm, aLen, ext1, gate1, flipRise1);
+            stepped2 = b.advance (dt, bpm, bLen, ext2, gate2, flipRise2);
         }
     }
 
