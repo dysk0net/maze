@@ -26,10 +26,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout MazeAudioProcessor::createPa
     {
         return f (id, name, 0.0f, 2.0f, def);   // unity at 12 o'clock, overdrive past
     };
-    auto tgl = [] (const char* id, const char* name, bool def = false)
-    {
-        return std::make_unique<juce::AudioParameterBool> (juce::ParameterID { id, 1 }, name, def);
-    };
+    auto tgl = [] (juce::String id, juce::String name, bool def = false)
+{
+    return std::make_unique<juce::AudioParameterBool> (
+        juce::ParameterID { id, 1 }, name, def);
+};
     auto ch = [&] (const char* id, const char* name, juce::StringArray s, int def)
     {
         return std::make_unique<juce::AudioParameterChoice> (juce::ParameterID { id, 1 }, name, s, def);
