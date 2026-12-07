@@ -57,9 +57,9 @@ triggers and TRIGGER. Outputs may feed many inputs; an input takes one cable. Fe
 CI (`.github/workflows/windows-vst3.yml`) builds `maze.vst3` on a Windows runner and runs the engine tests;
 download it from the workflow's *Artifacts*. Copy the `maze.vst3` folder to `C:\Program Files\Common Files\VST3`.
 
-Locally (Visual Studio 2022 + CMake):
+Locally (Visual Studio + CMake):
 
-    cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+    cmake -S . -B build -A x64
     cmake --build build --config Release --target maze_VST3
     ctest --test-dir build -C Release
 
