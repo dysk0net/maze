@@ -76,7 +76,7 @@ struct ToneNoise
     // tone: 0 = dark, 0.5 = neutral, 1 = bright
     float process (float tone, float sampleRate)
     {
-        float w = white();
+        float w = rng.white();
         float fc = 120.0f * std::pow (10.0f, tone * 3.0f);   // ~120 Hz .. ~120 kHz
         float a = 1.0f - std::exp (-juce::MathConstants<float>::twoPi * fc / sampleRate);
         lp += a * (w - lp);
@@ -211,7 +211,7 @@ inline float quantizeVolts (float v, int scale, int rangeOct)
     if (sc.empty())
         return juce::roundToInt (semi) / 12.0f;
 
-    int oct = juce::floorToInt (semi / 12.0f);
+    int oct = static_cast<int> (std::floor (semi / 12.0f));
     float rem = semi - (float) oct * 12.0f;
     int best = sc[0];
     float bestDist = 100.0f;
