@@ -14,7 +14,7 @@ public:
     void paint (juce::Graphics& g) override
     {
         g.fillAll (MazeLookAndFeel::panelC().darker (0.15f));
-        auto area = getLocalBounds().reduced (6);
+        auto area = getLocalBounds().reduced (6).toFloat();
         g.setColour (juce::Colours::white.withAlpha (0.75f));
         g.setFont (13.0f);
         g.drawText ("PATCHBAY", area.removeFromTop (20), juce::Justification::centredLeft);
