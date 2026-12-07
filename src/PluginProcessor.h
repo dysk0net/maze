@@ -36,7 +36,7 @@ public:
 
     juce::AudioProcessorValueTreeState apvts;
     maze::MazeEngine engine;
-    int editorWidth = 1280, editorHeight = 600;
+    int editorWidth = 1278, editorHeight = 532;
 
 private:
     static juce::AudioProcessorValueTreeState::ParameterLayout createLayout();

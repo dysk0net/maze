@@ -1,4 +1,7 @@
 // maze - editor implementation. (c) dyskonnekt.
+//
+// All control positions are in the coordinate space of the reference panel photo (1278 x 532 px),
+// measured from the centre of each knob / key / LED window / jack. Visuals are original.
 #include "PluginEditor.h"
 #include "ui/Widgets.h"
 #include "ui/PatchBay.h"
@@ -8,24 +11,7 @@ using namespace maze;
 
 namespace
 {
-constexpr int kW = 1280, kH = 600;
-
-struct Section
-{
-    juce::Rectangle<int> r;
-    const char* title;
-    juce::Colour col;
-};
-
-const Section kOsc   { { 18, 36, 234, 300 },   "OSCILLATORS",        pal::osc };
-const Section kMix   { { 264, 36, 156, 300 },  "MIXER",              pal::mixer };
-const Section kVcw   { { 432, 36, 156, 300 },  "WAVEFOLDER  (VCW)",  pal::vcw };
-const Section kVcf   { { 600, 36, 156, 300 },  "FILTER  (VCF)",      pal::vcf };
-const Section kOut   { { 768, 36, 156, 300 },  "BLEND / OUTPUT",     pal::out };
-const Section kXport { { 18, 346, 282, 244 },  "TRANSPORT / EGS",    pal::xport };
-const Section kSeq1  { { 312, 346, 300, 244 }, "SEQ 1",              pal::seq1 };
-const Section kSeq2  { { 624, 346, 300, 244 }, "SEQ 2",              pal::seq2 };
-const juce::Rectangle<int> kBay { 940, 36, 326, 554 };
+constexpr int kW = 1278, kH = 532;
 
 const char* kCombos =
     "Hold two keys together. With a mouse: Shift-click or right-click a key to LATCH it,\n"
@@ -43,6 +29,17 @@ const char* kCombos =
     "                                   SEQ2 BIT SHIFT then offsets SEQ2's play head\n\n"
     "The two start-up combos of the hardware (MIDI channel select, global settings)\n"
     "live in the SETUP menu.";
+
+struct Well { juce::Rectangle<int> r; juce::Colour col; };
+const Well kWells[] = {
+    { { 8, 12, 392, 306 },    pal::osc },
+    { { 408, 12, 398, 306 },  pal::vcw },
+    { { 812, 12, 216, 306 },  pal::out },
+    { { 8, 324, 414, 168 },   pal::xport },
+    { { 428, 324, 374, 168 }, pal::seq1 },
+    { { 812, 324, 216, 168 }, pal::xport },
+    { { 1030, 24, 244, 468 }, pal::mixer },
+};
 } // namespace
 
 // ============================================================================================
@@ -53,77 +50,89 @@ public:
     {
         setSize (kW, kH);
         auto& a = p.apvts;
+        using K = KnobWidget;
 
-        // ---- oscillators
-        knob (a, P_VCO_FREQ,  "VCO FREQ",    KnobWidget::Normal,  kOsc, 0, 0);
-        knob (a, P_VCO_EG1,   "VCO EG1",     KnobWidget::Bipolar, kOsc, 1, 0);
-        knob (a, P_VCO_SEQ1,  "VCO SEQ1",    KnobWidget::Qtz,     kOsc, 2, 0);
-        knob (a, P_MVCO_FREQ, "MOD FREQ",    KnobWidget::Normal,  kOsc, 0, 1);
-        knob (a, P_MVCO_EG1,  "MOD EG1",     KnobWidget::Bipolar, kOsc, 1, 1);
-        knob (a, P_MVCO_SEQ2, "MOD SEQ2",    KnobWidget::Qtz,     kOsc, 2, 1);
-        knob (a, P_MVCO_FM,   "MOD FM AMT",  KnobWidget::Normal,  kOsc, 0, 2);
+        // ---- oscillators ------------------------------------------------------------------
+        knob (a, P_VCO_FREQ,  75, 98, 104, K::Normal,  pal::osc);
+        knob (a, P_VCO_EG1,  174, 96,  46, K::Bipolar, pal::osc);
+        knob (a, P_VCO_SEQ1, 246, 96,  46, K::Qtz,     pal::osc);
+        knob (a, P_MVCO_FM,  210, 175, 46, K::Normal,  pal::osc);
+        knob (a, P_MVCO_FREQ, 75, 250, 104, K::Normal,  pal::osc);
+        knob (a, P_MVCO_EG1, 172, 252, 46, K::Bipolar, pal::osc);
+        knob (a, P_MVCO_SEQ2, 245, 251, 46, K::Qtz,    pal::osc);
 
-        // ---- mixer
-        knob (a, P_VCO_LVL,    "VCO LVL",     KnobWidget::Normal, kMix, 0, 0);
-        knob (a, P_MVCO_LVL,   "MOD VCO LVL", KnobWidget::Normal, kMix, 1, 0);
-        knob (a, P_RING_LVL,   "RING LVL",    KnobWidget::Normal, kMix, 0, 1);
-        knob (a, P_NOISE_LVL,  "NOISE LVL",   KnobWidget::Normal, kMix, 1, 1);
-        knob (a, P_NOISE_TONE, "NOISE TONE",  KnobWidget::Normal, kMix, 0, 2);
+        // ---- mixer ---------------------------------------------------------------------------
+        knob (a, P_VCO_LVL,    321, 76,  46, K::Normal, pal::mixer);
+        knob (a, P_NOISE_LVL,  376, 126, 46, K::Normal, pal::mixer);
+        knob (a, P_RING_LVL,   321, 175, 46, K::Normal, pal::mixer);
+        knob (a, P_NOISE_TONE, 376, 225, 46, K::Normal, pal::mixer);
+        knob (a, P_MVCO_LVL,   321, 274, 46, K::Normal, pal::mixer);
 
-        // ---- wavefolder
-        knob (a, P_VCW_FOLD, "VCW FOLD",    KnobWidget::Normal,  kVcw, 0, 0);
-        knob (a, P_VCW_BIAS, "VCW BIAS",    KnobWidget::Bipolar, kVcw, 1, 0);
-        knob (a, P_VCW_EG1,  "EG1 / CV AMT", KnobWidget::Bipolar, kVcw, 0, 1);
-        knob (a, P_VCW_SEQ1, "SEQ1 AMT",    KnobWidget::Normal,  kVcw, 1, 1);
+        // ---- wavefolder -------------------------------------------------------------------------
+        knob (a, P_VCW_FOLD, 475, 96,  112, K::Normal,  pal::vcw);
+        knob (a, P_VCW_EG1,  572, 95,  46,  K::Bipolar, pal::vcw);
+        knob (a, P_VCW_SEQ1, 643, 95,  46,  K::Normal,  pal::vcw);
+        knob (a, P_VCW_BIAS, 741, 96,  108, K::Bipolar, pal::vcw);
 
-        // ---- filter
-        knob (a, P_VCF_CUTOFF, "VCF CUTOFF",   KnobWidget::Normal,  kVcf, 0, 0);
-        knob (a, P_VCF_RES,    "RESONANCE",    KnobWidget::Normal,  kVcf, 1, 0);
-        knob (a, P_VCF_MODE,   "FILTER MODE",  KnobWidget::Normal,  kVcf, 0, 1);
-        knob (a, P_VCF_EG1,    "EG1 / CV AMT", KnobWidget::Bipolar, kVcf, 1, 1);
-        knob (a, P_VCF_SEQ2,   "SEQ2 AMT",     KnobWidget::Normal,  kVcf, 0, 2);
+        // ---- filter -----------------------------------------------------------------------------
+        knob (a, P_VCF_CUTOFF, 475, 250, 112, K::Normal,  pal::vcf);
+        knob (a, P_VCF_EG1,    572, 250, 46,  K::Bipolar, pal::vcf);
+        knob (a, P_VCF_SEQ2,   643, 248, 46,  K::Normal,  pal::vcf);
+        knob (a, P_VCF_RES,    741, 250, 108, K::Normal,  pal::vcf);
 
-        // ---- blend / output
-        knob (a, P_BLEND,     "BLEND",       KnobWidget::Normal, kOut, 0, 0);
-        knob (a, P_VOLUME,    "VOLUME",      KnobWidget::Normal, kOut, 1, 0);
-        knob (a, P_UMIX1_LVL, "U MIX 1 LVL", KnobWidget::Normal, kOut, 0, 2);
-        order = std::make_unique<OrderSwitch> (a, pal::out);
-        order->setBounds (kOut.r.getX() + 6, kOut.r.getY() + 30 + 88 + 12, 144, 56);
+        // ---- blend / output -----------------------------------------------------------------------
+        knob (a, P_BLEND,      860, 94,  108, K::Normal, pal::out);
+        knob (a, P_VOLUME,     972, 94,  108, K::Normal, pal::out);
+        knob (a, P_VCF_MODE,   857, 251, 108, K::Normal, pal::out);
+        knob (a, P_UMIX1_LVL,  975, 251, 108, K::Normal, pal::out);
+
+        order = std::make_unique<OrderSwitch> (a, pal::vcf);
+        order->setBounds (583, 150, 44, 44);
         addAndMakeVisible (*order);
 
-        // ---- transport / envelopes (4 knobs along the top of the panel)
-        const int tx = kXport.r.getX() + 4, ty = kXport.r.getY() + 30;
-        auto tk = [&] (int pid, const char* l, int i)
+        // ---- transport / envelopes ------------------------------------------------------------------
+        knob (a, P_TEMPO,       157, 410, 104, K::Normal, pal::xport);
+        knob (a, P_EG_TRIG_MIX, 861, 410, 108, K::Normal, pal::xport);
+        knob (a, P_EG1_DECAY,   976, 366, 46,  K::Normal, pal::xport);
+        knob (a, P_EG2_DECAY,   979, 457, 46,  K::Normal, pal::xport);
+
+        key (B_TRIGGER, 71, 368, 44, pal::mixer);
+        key (B_RUNSTOP, 69, 457, 44, pal::out);
+
+        key (B_BUFFER,  235, 367, 30, pal::seq1);
+        key (B_LEN1,    291, 367, 30, pal::seq1);
+        key (B_SHIFT1,  341, 367, 30, pal::seq1);
+        key (B_FLIP1,   391, 367, 30, pal::seq1);
+        key (B_RESET,   235, 412, 30, pal::vcw);
+        key (B_CHAIN,   291, 412, 30, pal::seq2);
+        key (B_ADVANCE, 235, 456, 30, pal::vcf);
+        key (B_LEN2,    291, 456, 30, pal::seq2);
+        key (B_SHIFT2,  341, 456, 30, pal::seq2);
+        key (B_FLIP2,   391, 456, 30, pal::seq2);
+
+        // ---- sequencers ----------------------------------------------------------------------------------
+        knob (a, P_CORRUPT1, 451, 367, 46, K::Normal, pal::seq1);
+        knob (a, P_CORRUPT2, 451, 452, 46, K::Normal, pal::seq2);
+        knob (a, P_RANGE1,   741, 366, 46, K::Normal, pal::seq1);
+        knob (a, P_RANGE2,   741, 452, 46, K::Normal, pal::seq2);
+        for (int r = 0; r < 2; ++r)
         {
-            auto k = std::make_unique<KnobWidget> (a, pid, l, KnobWidget::Normal, pal::xport);
-            k->setBounds (tx + i * 69, ty, 69, 84);
-            addAndMakeVisible (*k);
-            knobs.push_back (std::move (k));
-        };
-        tk (P_TEMPO, "TEMPO", 0);
-        tk (P_EG_TRIG_MIX, "EG TRIG MIX", 1);
-        tk (P_EG1_DECAY, "EG1 DECAY", 2);
-        tk (P_EG2_DECAY, "EG2 DECAY", 3);
+            auto pill = std::make_unique<LedPill> (eng, r);
+            pill->setBounds (495, (r == 0 ? 367 : 455) - 15, 204, 30);
+            addAndMakeVisible (*pill);
+            pills.push_back (std::move (pill));
+        }
 
-        pad (B_RUNSTOP, "RUN / STOP", pal::out,    28, 468);
-        pad (B_TRIGGER, "TRIGGER",    pal::mixer, 122, 468);
-        pad (B_RESET,   "RESET",      pal::vcw,   216, 468);
-        pad (B_ADVANCE, "ADVANCE",    pal::vcf,    28, 524);
-        pad (B_BUFFER,  "BUFFER",     pal::seq1,  122, 524);
-        pad (B_CHAIN,   "CHAIN SEQ",  pal::seq2,  216, 524);
-
-        // ---- sequencers
-        seqPanel (a, kSeq1, 0, B_LEN1, B_SHIFT1, B_FLIP1, P_CORRUPT1, P_RANGE1);
-        seqPanel (a, kSeq2, 1, B_LEN2, B_SHIFT2, B_FLIP2, P_CORRUPT2, P_RANGE2);
-
-        addAndMakeVisible (bay);
-        bay.setBounds (kBay);
-
+        // ---- footer ---------------------------------------------------------------------------------------
         setup.setButtonText ("SETUP");
         setup.setTooltip ("MIDI channel, MIDI clock division, global settings, quantizer, buffer, panel combos");
         setup.onClick = [this] { showSetupMenu(); };
-        setup.setBounds (kW - 18 - 92, 7, 92, 22);
+        setup.setBounds (346, 500, 86, 22);
         addAndMakeVisible (setup);
+
+        // patch bay + cables sit on top of everything (click-through except on jacks)
+        addAndMakeVisible (bay);
+        bay.setBounds (getLocalBounds());
 
         startTimerHz (30);
     }
@@ -133,134 +142,182 @@ public:
     // ------------------------------------------------------------------ painting
     void paint (juce::Graphics& g) override
     {
-        // faceplate
         g.setGradientFill (juce::ColourGradient (pal::plateHi, 0, 0, pal::plate, 0, (float) kH, false));
         g.fillAll();
-        g.setColour (juce::Colours::white.withAlpha (0.018f));
+        g.setColour (juce::Colours::white.withAlpha (0.016f));
         for (int y = 0; y < kH; y += 3) g.drawHorizontalLine (y, 0.0f, (float) kW);
-        for (auto p : { juce::Point<float> (8, 8), { (float) kW - 8, 8 }, { 8, (float) kH - 8 }, { (float) kW - 8, (float) kH - 8 } })
+
+        for (const auto& w : kWells)
         {
-            g.setColour (juce::Colour (0xff070a0d));
-            g.fillEllipse (p.x - 4, p.y - 4, 8, 8);
-            g.setColour (juce::Colour (0xff3a4250));
-            g.drawEllipse (p.x - 4, p.y - 4, 8, 8, 1.0f);
-            g.drawLine (p.x - 2.5f, p.y + 2.5f, p.x + 2.5f, p.y - 2.5f, 1.0f);
+            auto r = w.r.toFloat();
+            g.setColour (pal::panel.withAlpha (0.85f));
+            g.fillRoundedRectangle (r, 10.0f);
+            g.setColour (pal::panelEdge);
+            g.drawRoundedRectangle (r.reduced (0.5f), 10.0f, 1.0f);
+            g.setColour (w.col.withAlpha (0.9f));
+            g.fillRoundedRectangle (r.getX() + 12, r.getY() - 1, 26.0f, 3.0f, 1.5f);
         }
 
-        // logo
-        g.setFont (font (23.0f, true));
-        g.setGradientFill (juce::ColourGradient (pal::osc, 18, 4, pal::vcw, 120, 30, false));
-        g.drawText ("maze", 18, 3, 90, 28, juce::Justification::centredLeft);
+        // mounting holes (decorative, as on the reference)
+        for (auto p : { juce::Point<float> (50, 10), { 432, 10 }, { 822, 10 }, { 1210, 10 },
+                        { 50, 522 }, { 432, 522 }, { 822, 522 }, { 1210, 522 } })
+        {
+            g.setColour (juce::Colour (0xff070a0d));
+            g.fillEllipse (p.x - 6, p.y - 6, 12, 12);
+            g.setColour (juce::Colour (0xff343c49));
+            g.drawEllipse (p.x - 6, p.y - 6, 12, 12, 1.0f);
+        }
+
+        // ---- printed labels ----------------------------------------------------------------------------------
+        const auto big = [&] (const char* t, float x, float y) { label (g, t, x, y, 14.0f, pal::silk); };
+        const auto sml = [&] (const char* t, float x, float y) { label (g, t, x, y, 11.5f, pal::silk); };
+        const auto tiny = [&] (const char* t, float x, float y) { label (g, t, x, y, 9.5f, pal::silkDim); };
+
+        big ("VCO FREQUENCY", 82, 34);        sml ("EG1 AMT", 175, 64);   sml ("SEQ1 AMT", 246, 64);
+        sml ("MOD>VCO FM AMT", 210, 143);
+        sml ("VCO LVL", 321, 45);             sml ("NOISE LVL", 376, 95);
+        sml ("RING MOD LVL", 321, 143);       sml ("NOISE TONE", 376, 194);
+        sml ("MOD VCO LVL", 321, 244);
+        big ("MOD VCO FREQUENCY", 95, 190);   sml ("EG1 AMT", 172, 221);  sml ("SEQ2 AMT", 245, 220);
+        tiny ("20Hz", 28, 150);  tiny ("5kHz", 122, 150);  tiny ("LO", 26, 308);  tiny ("1.3kHz", 122, 308);
+
+        big ("VCW FOLD", 472, 34);            sml ("EG1 / CV AMT", 572, 64);  sml ("SEQ1 AMT", 643, 63);
+        big ("VCF CUTOFF", 472, 190);         sml ("EG1 / CV AMT", 570, 220); sml ("SEQ2 AMT", 643, 220);
+        tiny ("20Hz", 437, 306);  tiny ("20kHz", 511, 306);
+        big ("VCW BIAS", 741, 30);            big ("RESONANCE", 741, 187);
+        tiny ("(-)", 705, 147);  tiny ("(+)", 775, 147);
+        big ("BLEND", 858, 29);               big ("VOLUME", 971, 29);
+        tiny ("VCW", 820, 147);  tiny ("VCF", 892, 147);
+        big ("FILTER MODE", 857, 186);        big ("U MIX 1 LVL", 973, 186);
+        tiny ("LP", 821, 305);   tiny ("BP", 894, 305);
+
+        label (g, "ORDER", 607, 134, 11.5f, pal::silk);
+        tiny ("VCW > VCF", 607, 148);  tiny ("VCF > VCW", 607, 199);
         g.setColour (pal::silkDim);
-        g.setFont (font (10.5f));
-        g.drawText ("parallel generative semi-modular synthesizer   |   dyskonnekt", 100, 8, 520, 18,
-                    juce::Justification::centredLeft);
+        g.setFont (font (9.5f));
+        g.drawText ("PARALLEL", 628, 166, 70, 14, juce::Justification::centredLeft);
 
-        for (const Section* s : { &kOsc, &kMix, &kVcw, &kVcf, &kOut, &kXport, &kSeq1, &kSeq2 })
-            drawSection (g, *s);
+        // wavefolder shape hints
+        g.setColour (pal::silkDim);
+        { juce::Path tri; tri.startNewSubPath (436, 150); tri.lineTo (442, 143); tri.lineTo (448, 150);
+          g.strokePath (tri, juce::PathStrokeType (1.4f)); }
+        { juce::Path m; m.startNewSubPath (498, 150); m.lineTo (502, 142); m.lineTo (506, 148); m.lineTo (510, 142); m.lineTo (514, 150);
+          g.strokePath (m, juce::PathStrokeType (1.4f)); }
+        { juce::Path sn; sn.startNewSubPath (140, 34);
+          for (int i = 1; i <= 16; ++i) sn.lineTo (140.0f + (float) i, 34.0f - 5.0f * std::sin ((float) i / 16.0f * 6.2832f));
+          g.strokePath (sn, juce::PathStrokeType (1.4f)); }
+        { juce::Path tr; tr.startNewSubPath (178, 195); tr.lineTo (186, 184); tr.lineTo (194, 195);
+          g.strokePath (tr, juce::PathStrokeType (1.4f)); }
 
-        // dynamic header readouts
-        g.setFont (font (10.5f, true));
-        g.setColour (pal::seq1);
+        // bipolar / QTZ legends under the small attenuverters
+        for (auto p : { juce::Point<float> (174, 96), { 172, 252 }, { 572, 95 }, { 572, 250 } })
+        {
+            tiny ("(-)", p.x - 17, p.y + 28);
+            tiny ("(+)", p.x + 17, p.y + 28);
+        }
+        for (auto p : { juce::Point<float> (246, 96), { 245, 251 } }) tiny ("QTZ", p.x + 23, p.y + 21);
+
+        // transport block
+        sml ("TRIGGER", 72, 335);   sml ("RUN / STOP", 80, 425);   big ("TEMPO", 157, 346);
+        tiny ("(HOLD TO SAVE)", 250, 331);
+        tiny ("<-  (QTZ SCALE)  ->", 358, 331);
+        sml ("BUFFER", 235, 347);  sml ("LENGTH", 291, 347);  sml ("BIT SHIFT", 341, 347);  sml ("BIT FLIP", 391, 347);
+        sml ("RESET", 235, 392);   sml ("CHAIN SEQ", 291, 392);
+        sml ("ADVANCE", 235, 437); sml ("LENGTH", 291, 437);  sml ("BIT SHIFT", 341, 437);  sml ("BIT FLIP", 391, 437);
+
+        // sequencer block
+        big ("CORRUPT", 451, 335);  big ("CORRUPT", 451, 421);
+        tiny ("SEQ1", 486, 367);    tiny ("SEQ2", 486, 452);
+        big ("BITS", 596, 335);
+        for (int i = 0; i < 8; ++i) tiny (juce::String (i + 1).toRawUTF8(), 510.0f + 25.0f * (float) i, 411);
+        big ("SEQ1 CV RANGE", 741, 335);  big ("SEQ2 CV RANGE", 742, 421);
+
+        // envelope block
+        big ("EG TRIG MIX", 858, 344);  tiny ("SEQ1", 824, 469);  tiny ("SEQ2", 897, 469);
+        big ("EG1 DECAY", 976, 335);    sml ("EG2 (VCA) DECAY", 968, 422);
+
+        // patch bay header: IN / OUT (OUT inverted)
+        g.setColour (pal::silk);
+        g.setFont (font (11.5f, true));
+        g.drawText ("IN /", 1096, 3, 40, 16, juce::Justification::centredRight);
+        g.fillRoundedRectangle (1140, 4, 34, 14, 3.0f);
+        g.setColour (pal::plate);
+        g.drawText ("OUT", 1140, 4, 34, 14, juce::Justification::centred);
+
+        // lamps in the two small holes of the reference
+        lamp (g, 32, 424, eng.isRunning(), pal::out, "RUN");
+        lamp (g, 1032, 432, eng.midiClockActive(), pal::vcf, "");
+
+        // dynamic readouts
         const int qm = eng.quantMode();
-        g.drawText ("QTZ " + juce::String (qm + 1) + "  " + quantName (qm),
-                    kSeq1.r.getX() + 70, kSeq1.r.getY() + 5, kSeq1.r.getWidth() - 78, 16, juce::Justification::centredRight);
+        g.setFont (font (11.0f, true));
+        g.setColour (pal::seq1);
+        g.drawText ("QTZ " + juce::String (qm + 1) + "  " + quantName (qm), 436, 477, 250, 14, juce::Justification::centredLeft);
         g.setColour (pal::seq2);
         g.drawText (juce::String (eng.isChained() ? "CHAINED 16   " : "") + "MIDI /" + juce::String (eng.midiDiv.load())
                         + "  ch " + (eng.midiChannel.load() == 0 ? juce::String ("OMNI") : juce::String (eng.midiChannel.load())),
-                    kSeq2.r.getX() + 70, kSeq2.r.getY() + 5, kSeq2.r.getWidth() - 78, 16, juce::Justification::centredRight);
+                    436, 492, 250, 14, juce::Justification::centredLeft);
 
-        // status lamps
-        auto lamp = [&] (int x, const char* t, bool on, juce::Colour c)
-        {
-            g.setColour (on ? c : c.withMultipliedBrightness (0.2f));
-            g.fillEllipse ((float) x, 12.0f, 8.0f, 8.0f);
-            g.setColour (pal::silkDim);
-            g.setFont (font (9.5f, true));
-            g.drawText (t, x + 12, 8, 60, 16, juce::Justification::centredLeft);
-        };
-        lamp (kW - 360, "RUN", eng.isRunning(), pal::out);
-        lamp (kW - 300, "CLK", eng.clockLedLevel() > 0, pal::mixer);
-        lamp (kW - 240, "MIDI CLK", eng.midiClockActive(), pal::vcf);
-
-        // little notes in the free cells
+        // footer: name plate
+        g.setFont (font (25.0f, true));
+        g.setGradientFill (juce::ColourGradient (pal::osc, 20, 496, pal::vcw, 120, 526, false));
+        g.drawText ("maze", 20, 497, 80, 30, juce::Justification::centredLeft);
         g.setColour (pal::silkDim);
-        g.setFont (font (9.5f));
-        g.drawFittedText ("sine VCO  /  triangle MOD VCO\nthru-zero FM  -  ring mod  -  noise",
-                          kOsc.r.getX() + 90, kOsc.r.getY() + 30 + 176 + 18, 138, 40, juce::Justification::topLeft, 3, 1.0f);
-        g.drawFittedText ("SEQ amounts are post\nCV RANGE + quantizer", kVcw.r.getX() + 8, kVcw.r.getY() + 30 + 176 + 18,
-                          140, 30, juce::Justification::topLeft, 2, 1.0f);
-        g.drawFittedText ("EG1/CV AMT attenuverts EG1\nor an external CV in the jack", kVcf.r.getX() + 76, kVcf.r.getY() + 30 + 176 + 12,
-                          76, 54, juce::Justification::topLeft, 4, 1.0f);
+        g.drawLine (96.0f, 502.0f, 96.0f, 524.0f, 1.0f);
+        g.setFont (font (10.0f, true));
+        g.setColour (pal::silk);
+        g.drawText ("PARALLEL GENERATIVE", 104, 500, 220, 12, juce::Justification::centredLeft);
+        g.drawText ("SEMI-MODULAR SYNTHESIZER", 104, 512, 220, 12, juce::Justification::centredLeft);
+        g.setFont (font (20.0f, true));
+        g.setColour (pal::silk.withAlpha (0.88f));
+        g.drawText ("dyskonnekt", 575, 498, 200, 28, juce::Justification::centredLeft);
     }
 
 private:
-    // ------------------------------------------------------------------ helpers
-    static void drawSection (juce::Graphics& g, const Section& s)
+    static void label (juce::Graphics& g, const juce::String& t, float cx, float cy, float size, juce::Colour c)
     {
-        auto r = s.r.toFloat();
-        g.setColour (juce::Colours::black.withAlpha (0.35f));
-        g.fillRoundedRectangle (r.translated (0, 2), 8.0f);
-        g.setColour (pal::panel);
-        g.fillRoundedRectangle (r, 8.0f);
-        g.setColour (pal::panelEdge);
-        g.drawRoundedRectangle (r.reduced (0.5f), 8.0f, 1.0f);
-        g.setColour (s.col);
-        g.fillRoundedRectangle (r.getX() + 12, r.getY() + 10, 14.0f, 3.0f, 1.5f);
-        g.setColour (pal::silk);
-        g.setFont (font (11.5f, true));
-        g.drawText (s.title, (int) r.getX() + 32, (int) r.getY() + 4, (int) r.getWidth() - 40, 16, juce::Justification::centredLeft);
+        g.setColour (c);
+        g.setFont (font (size, true));
+        g.drawText (t, juce::Rectangle<float> (180, size + 4).withCentre ({ cx, cy }).toNearestInt(),
+                    juce::Justification::centred, false);
     }
 
-    void knob (juce::AudioProcessorValueTreeState& a, int pid, const char* label, KnobWidget::Kind k,
-               const Section& s, int col, int row)
+    static void lamp (juce::Graphics& g, float x, float y, bool on, juce::Colour c, const char* text)
     {
-        auto w = std::make_unique<KnobWidget> (a, pid, label, k, s.col);
-        w->setBounds (s.r.getX() + col * 78, s.r.getY() + 30 + row * 88, 78, 86);
+        g.setColour (juce::Colour (0xff0a0d12));
+        g.fillEllipse (x - 13, y - 13, 26, 26);
+        g.setColour (pal::panelEdge.brighter (0.2f));
+        g.drawEllipse (x - 13, y - 13, 26, 26, 1.2f);
+        if (on) { g.setColour (c.withAlpha (0.28f)); g.fillEllipse (x - 12, y - 12, 24, 24); }
+        g.setColour (on ? c : c.withMultipliedBrightness (0.22f));
+        g.fillEllipse (x - 6, y - 6, 12, 12);
+        if (*text) { g.setColour (pal::silkDim); g.setFont (font (8.5f, true)); g.drawText (text, (int) x - 20, (int) y + 13, 40, 10, juce::Justification::centred); }
+    }
+
+    void knob (juce::AudioProcessorValueTreeState& a, int pid, int cx, int cy, int d, KnobWidget::Kind k, juce::Colour c)
+    {
+        auto w = std::make_unique<KnobWidget> (a, pid, k, c);
+        w->setBounds (cx - d / 2, cy - d / 2, d, d);
         addAndMakeVisible (*w);
         knobs.push_back (std::move (w));
     }
 
-    void pad (int id, const char* text, juce::Colour c, int x, int y)
+    void key (int id, int cx, int cy, int d, juce::Colour c)
     {
-        auto b = std::make_unique<PadButton> (eng, id, text, c);
-        b->setBounds (x, y, 86, 50);
+        auto b = std::make_unique<RoundKey> (eng, id, c);
+        b->setBounds (cx - d / 2, cy - d / 2, d, d);
         addAndMakeVisible (*b);
-        pads.push_back (std::move (b));
-    }
-
-    void seqPanel (juce::AudioProcessorValueTreeState& a, const Section& s, int idx,
-                   int len, int shift, int flip, int corrupt, int range)
-    {
-        auto leds = std::make_unique<LedRow> (eng, idx);
-        leds->setBounds (s.r.getX() + 14, s.r.getY() + 28, 272, 30);
-        addAndMakeVisible (*leds);
-        ledRows.push_back (std::move (leds));
-
-        const int by = s.r.getY() + 68;
-        pad (len,   "LENGTH",    s.col, s.r.getX() + 12,  by);
-        pad (shift, "BIT SHIFT", s.col, s.r.getX() + 106, by);
-        pad (flip,  "BIT FLIP",  s.col, s.r.getX() + 200, by);
-
-        auto k1 = std::make_unique<KnobWidget> (a, corrupt, "CORRUPT", KnobWidget::Normal, s.col);
-        k1->setBounds (s.r.getX() + 36, s.r.getY() + 134, 92, 100);
-        addAndMakeVisible (*k1);
-        knobs.push_back (std::move (k1));
-        auto k2 = std::make_unique<KnobWidget> (a, range, idx == 0 ? "SEQ1 CV RANGE" : "SEQ2 CV RANGE",
-                                               KnobWidget::Normal, s.col);
-        k2->setBounds (s.r.getX() + 172, s.r.getY() + 134, 92, 100);
-        addAndMakeVisible (*k2);
-        knobs.push_back (std::move (k2));
+        keys.push_back (std::move (b));
     }
 
     void timerCallback() override
     {
-        for (auto& l : ledRows) l->repaint();
-        for (auto& p : pads) p->repaint();
+        for (auto& p : pills) p->repaint();
+        for (auto& k : keys) k->repaint();
         bay.repaint();
-        repaint (0, 0, kW, 34);
-        repaint (kSeq1.r.getX(), kSeq1.r.getY(), kSeq1.r.getWidth(), 24);
-        repaint (kSeq2.r.getX(), kSeq2.r.getY(), kSeq2.r.getWidth(), 24);
+        repaint (430, 470, 130, 24);
+        repaint (0, 400, 60, 50);
+        repaint (1010, 410, 44, 44);
     }
 
     void showSetupMenu()
@@ -272,7 +329,7 @@ private:
         chans.addItem (200, "OMNI", true, eng.midiChannel.load() == 0);
         for (int c = 1; c <= 16; ++c) chans.addItem (200 + c, "Channel " + juce::String (c), true, eng.midiChannel.load() == c);
         for (int d = 1; d <= 16; ++d)
-            divs.addItem (300 + d, juce::String (d) + (d == 6 ? "   (16th notes)" : d == 12 ? "   (8th notes)" : d == 24 ? "" : ""),
+            divs.addItem (300 + d, juce::String (d) + (d == 6 ? "   (16th notes)" : d == 12 ? "   (8th notes)" : ""),
                           true, eng.midiDiv.load() == d);
 
         m.addSubMenu ("Quantizer scale", scales);
@@ -327,11 +384,11 @@ private:
     MazeProcessor& proc;
     maze::MazeEngine& eng;
     std::vector<std::unique_ptr<KnobWidget>> knobs;
-    std::vector<std::unique_ptr<PadButton>> pads;
-    std::vector<std::unique_ptr<LedRow>> ledRows;
+    std::vector<std::unique_ptr<RoundKey>> keys;
+    std::vector<std::unique_ptr<LedPill>> pills;
     std::unique_ptr<OrderSwitch> order;
-    PatchBayView bay;
     juce::TextButton setup;
+    PatchBayView bay;
 };
 
 // ============================================================================================
@@ -342,9 +399,10 @@ MazeEditor::MazeEditor (MazeProcessor& p) : AudioProcessorEditor (&p), proc (p)
     addAndMakeVisible (*content);
 
     setResizable (true, true);
-    setResizeLimits (640, 300, 2560, 1200);
+    setResizeLimits (639, 266, 2556, 1064);
     getConstrainer()->setFixedAspectRatio ((double) kW / (double) kH);
-    setSize (juce::jlimit (640, 2560, p.editorWidth), juce::jlimit (300, 1200, p.editorHeight));
+    const int w = juce::jlimit (639, 2556, p.editorWidth);
+    setSize (w, juce::roundToInt ((double) w * kH / kW));
 }
 
 MazeEditor::~MazeEditor()

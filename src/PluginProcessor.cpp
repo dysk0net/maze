@@ -115,8 +115,8 @@ void MazeProcessor::setStateInformation (const void* data, int size)
     std::unique_ptr<juce::XmlElement> xml (getXmlFromBinary (data, size));
     if (xml == nullptr || ! xml->hasTagName (apvts.state.getType())) return;
     apvts.replaceState (juce::ValueTree::fromXml (*xml));
-    editorWidth = juce::jlimit (640, 2560, xml->getIntAttribute ("uiW", 1280));
-    editorHeight = juce::jlimit (300, 1200, xml->getIntAttribute ("uiH", 600));
+    editorWidth = juce::jlimit (639, 2556, xml->getIntAttribute ("uiW", 1278));
+    editorHeight = juce::jlimit (266, 1064, xml->getIntAttribute ("uiH", 532));
     if (xml->hasAttribute ("engine"))
     {
         juce::MemoryOutputStream mo;

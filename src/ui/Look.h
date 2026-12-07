@@ -60,41 +60,44 @@ public:
         const int kind = (int) s.getProperties()["kind"];   // 0 normal, 1 bipolar, 2 QTZ end-stop
         auto b = juce::Rectangle<float> ((float) x, (float) y, (float) w, (float) h).reduced (1.0f);
         const float R = juce::jmin (b.getWidth(), b.getHeight()) * 0.5f;
+        const bool big = R > 34.0f;
         const auto c = b.getCentre();
         const float ang = a0 + pos * (a1 - a0);
         const bool hot = s.isMouseOverOrDragging();
 
         // scale ticks
+        const float tickIn = big ? 7.0f : 4.0f;
         for (int i = 0; i <= 10; ++i)
         {
             float a = a0 + (a1 - a0) * (float) i / 10.0f;
             bool major = (i == 0 || i == 10 || (kind == 1 && i == 5));
-            g.setColour (pal::silkDim.withAlpha (major ? 0.9f : 0.45f));
-            g.drawLine ({ polar (c, R, a), polar (c, R - (major ? 5.0f : 3.0f), a) }, major ? 1.4f : 1.0f);
+            g.setColour (pal::silkDim.withAlpha (major ? 0.95f : 0.5f));
+            g.drawLine ({ polar (c, R, a), polar (c, R - (major ? tickIn + 2.0f : tickIn), a) }, major ? 1.5f : 1.0f);
         }
         if (kind == 2)   // QTZ detent zone
         {
             juce::Path z;
-            z.addCentredArc (c.x, c.y, R - 1.5f, R - 1.5f, 0.0f, a0 + (a1 - a0) * 0.96f, a1, true);
-            g.setColour (accent.withAlpha (0.9f));
-            g.strokePath (z, juce::PathStrokeType (2.2f));
+            z.addCentredArc (c.x, c.y, R - 0.5f, R - 0.5f, 0.0f, a0 + (a1 - a0) * 0.96f, a1, true);
+            g.setColour (accent);
+            g.strokePath (z, juce::PathStrokeType (2.4f));
         }
 
         // value ring
-        const float rr = R - 8.0f;
+        const float rr = R - (big ? 11.0f : 4.5f);
+        const float th = big ? 3.4f : 2.4f;
         juce::Path track;
         track.addCentredArc (c.x, c.y, rr, rr, 0.0f, a0, a1, true);
         g.setColour (juce::Colour (0xff262d39));
-        g.strokePath (track, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.strokePath (track, juce::PathStrokeType (th, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
         juce::Path val;
         const float aMid = a0 + (a1 - a0) * 0.5f;
         if (kind == 1) val.addCentredArc (c.x, c.y, rr, rr, 0.0f, juce::jmin (aMid, ang), juce::jmax (aMid, ang), true);
         else           val.addCentredArc (c.x, c.y, rr, rr, 0.0f, a0, juce::jmax (a0 + 0.001f, ang), true);
-        g.setColour (accent.withMultipliedBrightness (hot ? 1.2f : 1.0f));
-        g.strokePath (val, juce::PathStrokeType (3.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        g.setColour (accent.withMultipliedBrightness (hot ? 1.25f : 1.0f));
+        g.strokePath (val, juce::PathStrokeType (th, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 
         // body: dark matte puck with a coloured cap
-        const float br = R - 13.0f;
+        const float br = rr - th - (big ? 4.0f : 1.2f);
         g.setColour (juce::Colours::black.withAlpha (0.45f));
         g.fillEllipse (c.x - br, c.y - br + 2.0f, br * 2, br * 2);
         g.setGradientFill (juce::ColourGradient (juce::Colour (0xff3b4452), c.x - br * 0.6f, c.y - br * 0.8f,
@@ -102,7 +105,7 @@ public:
         g.fillEllipse (c.x - br, c.y - br, br * 2, br * 2);
         g.setColour (juce::Colour (0xff060809));
         g.drawEllipse (c.x - br, c.y - br, br * 2, br * 2, 1.0f);
-        const float cr = br * 0.66f;
+        const float cr = br * 0.68f;
         g.setGradientFill (juce::ColourGradient (accent.withMultipliedBrightness (0.55f), c.x - cr, c.y - cr,
                                                   accent.withMultipliedBrightness (0.22f), c.x + cr, c.y + cr, false));
         g.fillEllipse (c.x - cr, c.y - cr, cr * 2, cr * 2);
@@ -111,7 +114,7 @@ public:
 
         // pointer
         g.setColour (juce::Colours::white.withAlpha (0.95f));
-        g.drawLine ({ polar (c, br * 0.18f, ang), polar (c, br * 0.98f, ang) }, 2.4f);
+        g.drawLine ({ polar (c, br * 0.2f, ang), polar (c, br * 0.97f, ang) }, big ? 3.0f : 2.2f);
     }
 
     void drawPopupMenuBackground (juce::Graphics& g, int w, int h) override

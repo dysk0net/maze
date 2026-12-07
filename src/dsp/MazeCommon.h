@@ -133,7 +133,7 @@ inline const char* inJackName(int i)
 {
     static const char* n[I_COUNT] = {
         "VCO 1V/OCT", "M VCO SYNC", "M VCO 1V/OCT", "BLEND",
-        "VCW IN", "VCW FOLD", "VCW VCA CV",
+        "VCW IN", "FOLD", "VCW VCA CV",
         "VCF IN", "CUTOFF", "VCF VCA CV",
         "U MIX 1 (RING)", "U MIX 2",
         "EG2 TRIG", "CLOCK 1", "BIT FLIP 1", "CLOCK 2", "BIT FLIP 2",

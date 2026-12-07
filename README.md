@@ -44,7 +44,7 @@ triggers and TRIGGER. Outputs may feed many inputs; an input takes one cable. Fe
 
 ## Assumptions (things I could not verify from the manual text alone)
 
-- **Panel layout** follows the signal flow and section order of the manual, not a pixel copy of the panel.
+- **Panel layout:** every knob, key, LED window, the ORDER lever and all 32 jacks sit at the positions measured from a photo of the hardware panel (the editor's coordinate space is that photo, 1278 x 532). Artwork, knobs, keys and typography are original.
 - **Ranges not published:** VCO 20 Hz - 5 kHz, MOD VCO 0.1 Hz - 1.3 kHz, TEMPO 0.25 - 16 steps/s, EG decay about 10 ms - 6 s, cutoff 20 Hz - 20 kHz.
 - **Quantizer scales 1-16:** Unquantized, Chromatic, Major, Pentatonic (major), Melodic minor, Harmonic minor,
   Diminished (whole-half), Whole tone, Hirajoshi, 7sus4, maj7, maj13, min7, min11, Hang drum (D kurd/minor), Quads (minor 3rds).

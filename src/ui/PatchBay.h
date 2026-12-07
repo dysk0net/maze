@@ -11,43 +11,32 @@ class PatchBayView : public juce::Component
 public:
     explicit PatchBayView (maze::MazeEngine& e) : eng (e)
     {
-        setMouseCursor (juce::MouseCursor::PointingHandCursor);
+        using namespace maze;
+        // grid read off the reference photo: 4 columns x 8 rows. {isInput, index}
+        struct G { bool in; int idx; };
+        static const G grid[8][4] = {
+            { { true, I_VCO_1VOCT }, { true, I_MVCO_SYNC },  { true, I_MVCO_1VOCT }, { false, O_VCA } },
+            { { true, I_BLEND },     { false, O_MVCO },      { false, O_NOISE },     { false, O_MIXER } },
+            { { true, I_VCW_IN },    { true, I_VCW_FOLD },   { true, I_VCW_VCA_CV }, { false, O_EG1 } },
+            { { true, I_VCF_IN },    { true, I_VCF_CUTOFF }, { true, I_VCF_VCA_CV }, { false, O_EG2 } },
+            { { true, I_UMIX1 },     { true, I_UMIX2 },      { false, O_UMIX },      { true, I_EG2_TRIG } },
+            { { true, I_CLOCK1 },    { true, I_BITFLIP1 },   { false, O_SEQ1_CV },   { false, O_SEQ1_TRIG } },
+            { { true, I_CLOCK2 },    { true, I_BITFLIP2 },   { false, O_SEQ2_CV },   { false, O_SEQ2_TRIG } },
+            { { true, I_MIDI },      { true, I_TRIGGER },    { true, I_RESET },      { false, O_CLOCK } },
+        };
+        static const float xs[4] = { 1054.0f, 1112.0f, 1172.0f, 1234.0f };
+        static const float ys[8] = { 64.0f, 119.0f, 176.0f, 231.0f, 286.0f, 345.0f, 401.0f, 461.0f };
+        for (int r = 0; r < 8; ++r)
+            for (int c = 0; c < 4; ++c)
+                jacks.push_back ({ grid[r][c].in, grid[r][c].idx, { xs[c], ys[r] } });
     }
 
-    void resized() override
-    {
-        jacks.clear();
-        const float colW = (float) getWidth() / 4.0f;
-        const float inTop = 52.0f, rowH = 54.0f;
-        for (int i = 0; i < maze::I_COUNT; ++i)
-            jacks.push_back ({ true, i, { colW * (0.5f + (float) (i % 4)), inTop + rowH * (float) (i / 4) + 14.0f } });
-        const float outTop = inTop + rowH * 5.0f + 30.0f;
-        for (int i = 0; i < maze::O_COUNT; ++i)
-            jacks.push_back ({ false, i, { colW * (0.5f + (float) (i % 4)), outTop + rowH * (float) (i / 4) + 14.0f } });
-        outHeaderY = inTop + rowH * 5.0f + 2.0f;
-    }
+    // only the jacks take mouse events, the rest of the (full-panel) layer is click-through
+    bool hitTest (int x, int y) override { return jackAt ({ (float) x, (float) y }) >= 0; }
 
     // ------------------------------------------------------------------ painting
     void paint (juce::Graphics& g) override
     {
-        auto r = getLocalBounds().toFloat();
-        g.setColour (pal::panel);
-        g.fillRoundedRectangle (r, 8.0f);
-        g.setColour (pal::panelEdge);
-        g.drawRoundedRectangle (r.reduced (0.5f), 8.0f, 1.0f);
-
-        g.setFont (font (11.5f, true));
-        g.setColour (pal::osc);
-        g.drawText ("PATCH BAY  -  INPUTS (20)", 12, 8, getWidth() - 24, 16, juce::Justification::centredLeft);
-        g.setColour (pal::mixer);
-        g.drawText ("OUTPUTS (12)", 12, (int) outHeaderY + 4, getWidth() - 24, 16, juce::Justification::centredLeft);
-        g.setColour (pal::panelEdge);
-        g.drawLine (10.0f, outHeaderY, (float) getWidth() - 10.0f, outHeaderY, 1.0f);
-        g.setColour (pal::silkDim);
-        g.setFont (font (9.0f));
-        g.drawText ("drag output <-> input  |  right-click / double-click a jack: unplug",
-                    12, 25, getWidth() - 24, 12, juce::Justification::centredLeft);
-
         for (size_t i = 0; i < jacks.size(); ++i) drawJack (g, (int) i);
 
         // existing cables
@@ -66,13 +55,13 @@ public:
             drawCable (g, a, dragPos, dragFixedOut >= 0 ? cableColour (dragFixedOut) : pal::xport, 0.8f);
         }
 
-        // hint line
+        // hint line (bottom of the panel, under the sequencer knobs)
         if (hover >= 0)
         {
             g.setColour (pal::silk);
-            g.setFont (font (10.5f));
-            g.drawFittedText (hintFor (jacks[(size_t) hover]), 10, getHeight() - 30, getWidth() - 20, 26,
-                              juce::Justification::centredLeft, 2, 0.9f);
+            g.setFont (font (11.0f));
+            g.drawFittedText (hintFor (jacks[(size_t) hover]), 690, 494, 338, 30,
+                              juce::Justification::centredRight, 2, 0.9f);
         }
     }
 
@@ -140,7 +129,7 @@ private:
     int jackAt (juce::Point<float> p) const
     {
         for (size_t i = 0; i < jacks.size(); ++i)
-            if (jacks[i].c.getDistanceFrom (p) < 17.0f) return (int) i;
+            if (jacks[i].c.getDistanceFrom (p) < 21.0f) return (int) i;
         return -1;
     }
 
@@ -172,42 +161,47 @@ private:
         if (ji == hover)
         {
             g.setColour (ring.withAlpha (0.25f));
-            g.fillEllipse (c.x - 18, c.y - 18, 36, 36);
+            g.fillEllipse (c.x - 25, c.y - 25, 50, 50);
         }
+        g.setColour (juce::Colour (0xff0b0e13));
+        g.fillEllipse (c.x - 20, c.y - 20, 40, 40);
+        g.setColour (ring.withAlpha (0.85f));
+        g.drawEllipse (c.x - 19.5f, c.y - 19.5f, 39, 39, 1.8f);
         // nut
-        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc9ced6), c.x - 11, c.y - 11,
-                                                  juce::Colour (0xff59606b), c.x + 11, c.y + 11, false));
-        g.fillEllipse (c.x - 12, c.y - 12, 24, 24);
-        g.setColour (ring);
-        g.drawEllipse (c.x - 12, c.y - 12, 24, 24, 1.8f);
+        g.setGradientFill (juce::ColourGradient (juce::Colour (0xffc9ced6), c.x - 13, c.y - 13,
+                                                  juce::Colour (0xff59606b), c.x + 13, c.y + 13, false));
+        g.fillEllipse (c.x - 14, c.y - 14, 28, 28);
         g.setColour (juce::Colour (0xff05070a));
-        g.fillEllipse (c.x - 6.5f, c.y - 6.5f, 13, 13);
+        g.fillEllipse (c.x - 8, c.y - 8, 16, 16);
         g.setColour (juce::Colour (0xff1a2029));
-        g.fillEllipse (c.x - 3.5f, c.y - 3.5f, 7, 7);
+        g.fillEllipse (c.x - 4.5f, c.y - 4.5f, 9, 9);
 
-        // activity lamps on a few outputs
-        float lamp = 0;
-        if (! in && j.idx == maze::O_CLOCK) lamp = eng.clockLedLevel();
-        if (! in && j.idx == maze::O_SEQ1_TRIG) lamp = eng.trigLedLevel (0);
-        if (! in && j.idx == maze::O_SEQ2_TRIG) lamp = eng.trigLedLevel (1);
-        if (in && j.idx == maze::I_MIDI) lamp = eng.midiClockActive() ? 1.0f : 0.0f;
-        if (lamp > 0 || (! in && (j.idx == maze::O_CLOCK || j.idx == maze::O_SEQ1_TRIG || j.idx == maze::O_SEQ2_TRIG)) || (in && j.idx == maze::I_MIDI))
+        // activity lamps
+        const bool lampJack = (! in && (j.idx == maze::O_CLOCK || j.idx == maze::O_SEQ1_TRIG || j.idx == maze::O_SEQ2_TRIG));
+        if (lampJack)
         {
-            g.setColour (lamp > 0 ? juce::Colour (0xff35e06b) : juce::Colour (0xff1e3b2a));
-            g.fillEllipse (c.x + 9, c.y - 15, 5, 5);
+            float lv = j.idx == maze::O_CLOCK ? eng.clockLedLevel() : eng.trigLedLevel (j.idx == maze::O_SEQ1_TRIG ? 0 : 1);
+            g.setColour (lv > 0 ? juce::Colour (0xff35e06b) : juce::Colour (0xff1e3b2a));
+            g.fillEllipse (c.x + 13, c.y - 22, 6, 6);
+        }
+        if (in && j.idx == maze::I_MIDI)
+        {
+            g.setColour (eng.midiClockActive() ? juce::Colour (0xff35e06b) : juce::Colour (0xff1e3b2a));
+            g.fillEllipse (c.x + 13, c.y - 22, 6, 6);
         }
 
+        // label above the jack; outputs get an inverted chip
         const char* name = in ? maze::inJackName (j.idx) : maze::outJackName (j.idx);
-        auto lab = juce::Rectangle<float> (c.x - 40, c.y + 14, 80, 13);
+        auto lab = juce::Rectangle<float> (c.x - 30, c.y - 36, 60, 14);
+        g.setFont (font (9.8f, true));
         if (! in)
         {
-            g.setColour (pal::silk.withAlpha (patched ? 1.0f : 0.92f));
-            g.fillRoundedRectangle (lab.reduced (6, 0), 3.0f);
+            g.setColour (pal::silk);
+            g.fillRoundedRectangle (lab.reduced (juce::jmax (0.0f, (60.0f - (float) juce::GlyphArrangement::getStringWidthInt (font (9.8f, true), name) - 8.0f) * 0.5f), 0.0f), 3.0f);
             g.setColour (juce::Colour (0xff10141a));
         }
         else g.setColour (patched ? juce::Colours::white : pal::silk);
-        g.setFont (font (9.5f, true));
-        g.drawFittedText (name, lab.toNearestInt(), juce::Justification::centred, 1, 0.8f);
+        g.drawFittedText (name, lab.expanded (6, 0).toNearestInt(), juce::Justification::centred, 1, 0.75f);
     }
 
     static void drawCable (juce::Graphics& g, juce::Point<float> a, juce::Point<float> b, juce::Colour col, float alpha)
@@ -284,7 +278,6 @@ private:
 
     maze::MazeEngine& eng;
     std::vector<Jack> jacks;
-    float outHeaderY = 0;
     int hover = -1;
     bool dragging = false;
     int dragFixedOut = -1, dragFixedIn = -1, dragPickedInput = -1;
