@@ -14,6 +14,7 @@ static int fails = 0, checks = 0;
 #define CHECK(c, msg) do { ++checks; if (!(c)) { ++fails; std::printf("FAIL: %s  (%s:%d)\n", msg, __FILE__, __LINE__); } } while (0)
 
 static const double SR = 48000.0;
+static const double kPiT = 3.14159265358979323846;
 
 struct Rig
 {
@@ -58,7 +59,7 @@ static double mag(const std::vector<float>& v, double f, size_t a, size_t n)
 {
     std::complex<double> s = 0;
     for (size_t i = 0; i < n; ++i)
-        s += (double) v[a + i] * std::polar(1.0, -2 * M_PI * f * (double) i / SR);
+        s += (double) v[a + i] * std::polar(1.0, -2 * kPiT * f * (double) i / SR);
     return std::abs(s) / n * 2;
 }
 
