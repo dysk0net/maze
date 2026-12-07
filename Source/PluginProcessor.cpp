@@ -257,7 +257,7 @@ void MazeAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::M
         if (auto pos = ph->getPosition())
         {
             if (pos->getBpm().hasValue())     io.dawBpm = (float) *pos->getBpm();
-            if (pos->getIsPlaying().hasValue()) io.dawPlaying = *pos->getIsPlaying();
+            io.dawPlaying = pos->getIsPlaying();
         }
     }
     if (p.syncMode == 0) io.dawPlaying = false;                 // internal: ignore DAW
@@ -294,7 +294,7 @@ void MazeAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     auto state = apvts.copyState();
     patchBay.saveTo (state);
-    if (auto* xml = state.createXml())
+    if (auto xml = state.createXml())
         copyXmlToBinary (*xml, destData);
 }
 
