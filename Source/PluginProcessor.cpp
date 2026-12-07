@@ -116,6 +116,11 @@ MazeAudioProcessor::MazeAudioProcessor()
     engine.setSequencers (&seqs);
 }
 
+juce::AudioProcessorEditor* MazeAudioProcessor::createEditor()
+{
+    return new MazeAudioProcessorEditor (*this);
+}
+
 bool MazeAudioProcessor::isBusesLayoutSupported (const BusesLayout& layouts) const
 {
     return layouts.getMainOutputChannelSet() == juce::AudioChannelSet::mono()
