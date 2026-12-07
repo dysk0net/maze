@@ -83,7 +83,7 @@ public:
     }
 
     // ---- persistence ----
-    juce::ValueTree saveTo (const juce::ValueTree& parent) const
+    juce::ValueTree saveTo (juce::ValueTree& parent) const
     {
         juce::ValueTree pt ("mazePatch");
         juce::String s;
