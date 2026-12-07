@@ -28,7 +28,8 @@ target_include_directories(maze PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/Source)
 
 target_sources(maze PRIVATE
     Source/PluginProcessor.cpp
-    Source/PluginEditor.cpp)
+    Source/PluginEditor.cpp
+    Source/DSP/SynthEngine.cpp)
 
 target_compile_definitions(maze PUBLIC
     JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
